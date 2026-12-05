@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { ethers } from "ethers";
 import contractData from "./contract.json";
+import demoAccounts from "./demoAccounts.json";
+
+const ADDRESS_LABELS = Object.fromEntries(
+  Object.entries(demoAccounts).map(([addr, label]) => [
+    addr.toLowerCase(),
+    label,
+  ])
+);
 
 const ORDER_STATES = [
   "Created",
@@ -13,6 +21,15 @@ const ORDER_STATES = [
 function shortenAddress(addr) {
   if (!addr) return "";
   return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+}
+
+function formatAddressWithLabel(addr) {
+  if (!addr) return "";
+  const label = ADDRESS_LABELS[addr.toLowerCase()];
+  if (label) {
+    return `${label} ${shortenAddress(addr)}`;
+  }
+  return addr;
 }
 
 function getReadableError(err) {
@@ -287,8 +304,8 @@ export default function App() {
         <div className="wallet-area">
           {account ? (
             <div className="wallet-info">
-              <span className="pill pill-connected">
-                {shortenAddress(account)}
+              <span className="pill pill-connected" title={account}>
+                {formatAddressWithLabel(account)}
               </span>
               {networkLabel && (
                 <span className="network-label">{networkLabel}</span>
@@ -344,7 +361,7 @@ export default function App() {
               <span>Seller Address</span>
               <input
                 type="text"
-                placeholder="0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
+                placeholder="Seller address (Pranita)"
                 value={sellerAddress}
                 onChange={(e) => setSellerAddress(e.target.value)}
                 disabled={isLoading}
@@ -415,14 +432,18 @@ export default function App() {
                 <div>
                   <dt>Buyer</dt>
                   <dd>
-                    <code>{order.buyer}</code>
+                    <code title={order.buyer}>
+                      {formatAddressWithLabel(order.buyer)}
+                    </code>
                     {isBuyer && <span className="you-tag">You</span>}
                   </dd>
                 </div>
                 <div>
                   <dt>Seller</dt>
                   <dd>
-                    <code>{order.seller}</code>
+                    <code title={order.seller}>
+                      {formatAddressWithLabel(order.seller)}
+                    </code>
                     {isSeller && <span className="you-tag">You</span>}
                   </dd>
                 </div>

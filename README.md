@@ -75,6 +75,8 @@ Fill in your values in `.env` (never commit `.env`):
 ```dotenv
 SEPOLIA_RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_API_KEY
 PRIVATE_KEY=0xYOUR_WALLET_PRIVATE_KEY
+SELLER_PRIVATE_KEY=0xYOUR_SELLER_PRIVATE_KEY
+ETHERSCAN_API_KEY=YOUR_ETHERSCAN_API_KEY
 ```
 
 ---
@@ -97,6 +99,30 @@ The suite in `test/Escrow.js` covers:
 - Non-party attempting `releasePayment` (`"Not a party"`)
 - Cancelling an unfunded order and rejecting cancellation of a funded order
 - Invalid seller address / zero amount validation
+
+### Test Results
+
+```text
+  Escrow
+    Order Creation
+      ✔ should reject invalid seller or zero amount
+    Happy Path
+      ✔ should complete full happy path: create -> deposit -> confirm delivery -> release payment
+      ✔ should also allow seller to release payment after delivery
+    Deposit Payment Validations
+      ✔ should revert on wrong deposit amount
+    Delivery Confirmation Validations
+      ✔ should revert when seller calls confirmDelivery
+    Payment Release Validations
+      ✔ should revert on release before delivery
+      ✔ should revert on double release
+      ✔ should revert when non-party calls releasePayment
+    Order Cancellation
+      ✔ should allow buyer to cancel an unfunded order
+      ✔ should revert when cancelling a funded order or when non-buyer cancels
+
+  10 passing (273ms)
+```
 
 ---
 
@@ -128,6 +154,12 @@ npx hardhat run scripts/deploy.js --network sepolia
 
 This deploys `Escrow` to Sepolia and updates `frontend/src/contract.json` for the frontend.
 
+To run the full automated demo flow on Sepolia with **Nishitha (Buyer)** and **Pranita (Seller)** (`createOrder` → `depositPayment` (0.001 ETH) → `confirmDelivery` → `releasePayment`):
+
+```bash
+npx hardhat run scripts/demo-sepolia.js --network sepolia
+```
+
 ---
 
 ## Running the Frontend
@@ -140,15 +172,17 @@ npm run dev --prefix frontend
 
 Open `http://localhost:5173` in your browser.
 
-### Connecting MetaMask to Local Hardhat Node
+### Demo Participants & Connecting MetaMask
 
-1. Add a custom network in MetaMask:
+In the demo UI and logs, the two participant accounts are labeled **Nishitha (Buyer)** and **Pranita (Seller)** via the public address map in `frontend/src/demoAccounts.json` (no private keys are ever stored in frontend files).
+
+1. Add a custom network in MetaMask (for local testing):
    - **Network Name:** `Hardhat Local`
    - **RPC URL:** `http://127.0.0.1:8545`
    - **Chain ID:** `31337`
    - **Currency Symbol:** `ETH`
-2. Import two test accounts from the `npx hardhat node` output (e.g., Account #0 as Buyer and Account #1 as Seller) via **MetaMask → Account Selector → Add account or hardware wallet → Import account**.
-3. Click **Connect Wallet** in the app, create an order as Buyer, and switch accounts in MetaMask to test both Buyer and Seller flows.
+2. Import two test accounts from the `npx hardhat node` output (Account #0 as **Nishitha (Buyer)** and Account #1 as **Pranita (Seller)**) via **MetaMask → Account Selector → Add account or hardware wallet → Import account**, and rename them via **Account menu → three dots → Account details → edit name**.
+3. Click **Connect Wallet** in the app, create an order as **Nishitha (Buyer)** for **Pranita (Seller)**, and walk through **Deposit Payment → Confirm Delivery → Release Payment**.
 
 > If you restart `npx hardhat node`, clear cached local nonces in MetaMask via **Settings → Advanced → Clear activity tab data**.
 
@@ -161,7 +195,8 @@ escrow-dapp/
 ├── contracts/
 │   └── Escrow.sol              # Solidity ^0.8.20 escrow smart contract
 ├── scripts/
-│   └── deploy.js               # Deploys Escrow and exports address + ABI to frontend
+│   ├── deploy.js               # Deploys Escrow and exports address + ABI to frontend
+│   └── demo-sepolia.js         # Runs full Sepolia demo (Nishitha -> Pranita)
 ├── test/
 │   └── Escrow.js               # Hardhat + Chai unit tests
 ├── frontend/
@@ -172,7 +207,8 @@ escrow-dapp/
 │       ├── main.jsx            # React DOM bootstrap
 │       ├── App.jsx             # Single-page Escrow UI (MetaMask + ethers v6)
 │       ├── App.css             # Application styles
-│       └── contract.json       # Auto-generated deployed contract address & ABI
+│       ├── contract.json       # Auto-generated deployed contract address & ABI
+│       └── demoAccounts.json   # Public address-to-name labels (Nishitha / Pranita)
 ├── hardhat.config.js           # Hardhat config (Solidity 0.8.20 + Sepolia via dotenv)
 ├── .env.example                # Environment variable template (no secrets)
 ├── .gitignore                  # Excludes .env, node_modules, artifacts, cache
